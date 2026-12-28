@@ -1,0 +1,152 @@
+@import url('https://googleapis.com');
+
+:root {
+  --brand-blue: #0d6efd;
+  --brand-blue-dark: #0b5ed7;
+  --brand-navy: #1e2436;
+  --brand-bg: #f4f7fb;
+  --brand-text: #1a202c;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  scroll-behavior: smooth;
+}
+
+.btn-brand-blue {
+  background-color: var(--brand-blue);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 14px rgba(13, 110, 253, 0.28);
+}
+
+.btn-brand-blue:hover {
+  background-color: var(--brand-blue-dark);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(13, 110, 253, 0.38);
+}
+
+.text-brand-blue {
+  color: var(--brand-blue) !important;
+}
+
+.bg-brand-light {
+  background-color: var(--brand-bg) !important;
+}
+
+.bg-brand-navy {
+  background-color: var(--brand-navy) !important;
+}
+
+.clean-card {
+  background: #ffffff;
+  border: 1px solid #e6ecf5;
+  box-shadow: 0 6px 22px rgba(20, 30, 55, 0.05);
+  transition: all 0.25s ease;
+}
+
+.clean-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(20, 30, 55, 0.1);
+}
+
+/* Image Hover Scale Effect - ONLY when hovering directly on the image */
+.place-img-wrapper {
+  overflow: hidden;
+}
+
+.place-img-zoom {
+  transition: transform 0.45s ease;
+}
+
+.place-img-wrapper:hover .place-img-zoom,
+.place-img-zoom:hover {
+  transform: scale(1.08);
+}
+
+.login-input::placeholder {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+/* Mobile & Tablet (< 992px): Straight full-width bar */
+.royalstay-navbar {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 60px !important;
+  padding: 0 16px !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.royalstay-curve-bg {
+  display: none !important;
+}
+
+/* Desktop (992px - 1199px): Medium screens par kam padding taaki bahar na nikle */
+@media (min-width: 900px) {
+  .royalstay-navbar {
+    width: 100% !important;
+    max-width: 1200px !important;
+    min-height: 66px !important;
+    padding: 0 75px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .royalstay-curve-bg {
+    display: block !important;
+  }
+
+  .reviews-scroll-row {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .reviews-scroll-row::-webkit-scrollbar {
+    display: none; /* Chrome, Safari */
+  }
+
+  .reviews-scroll-item {
+    scroll-snap-align: start;
+  }
+}
+
+/* Large Desktop (>= 1200px): Full 112px padding */
+@media (min-width: 1200px) {
+  .royalstay-navbar {
+    padding: 0 112px !important;
+  }
+}
+
+[data-theme='dark'] {
+  --brand-bg: #0b0f19;
+  --brand-text: #f8fafc;
+}
+
+[data-theme='dark'] body,
+[data-theme='dark'] .bg-brand-light {
+  background-color: #0b0f19 !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .clean-card,
+[data-theme='dark'] .bg-white {
+  background-color: #141b2d !important;
+  color: #f8fafc !important;
+  border-color: rgba(247, 215, 116, 0.2) !important;
+}
+
+[data-theme='dark'] .text-dark {
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .text-muted,
+[data-theme='dark'] .text-secondary {
+  color: #94a3b8 !important;
+}

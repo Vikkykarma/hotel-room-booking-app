@@ -1,0 +1,10 @@
+node_modules/
+.env
+backend/.env
+frontend/.env
+*.rar
+*.zip
+*.mp4
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+repomix-output.*
