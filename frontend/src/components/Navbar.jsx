@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaCrown } from 'react-icons/fa';
 import { useDispatch, useSelector } from 'react-redux';
@@ -9,6 +9,31 @@ const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state) => state.user);
+  const [whatsappNumber, setWhatsappNumber] = useState('919876543210');
+
+  useEffect(() => {
+    const loadSupportContact = async () => {
+      try {
+        const res = await api.get('/homepage/content');
+        if (res.data?.support?.whatsappNumber) {
+          setWhatsappNumber(res.data.support.whatsappNumber);
+          return;
+        }
+      } catch {}
+
+      const saved = localStorage.getItem('royalstay_home_content');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed?.support?.whatsappNumber) {
+            setWhatsappNumber(parsed.support.whatsappNumber);
+          }
+        } catch {}
+      }
+    };
+
+    loadSupportContact();
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -41,6 +66,8 @@ const Navbar = () => {
       navigate('/login', { replace: true });
     }
   };
+
+  const cleanWhatsapp = String(whatsappNumber || '').replace(/[^0-9]/g, '');
 
   return (
     <div
@@ -126,7 +153,7 @@ const Navbar = () => {
               </div>
 
               <div className='offcanvas-body bg-white align-items-lg-center'>
-                <ul className='navbar-nav mx-auto align-items-lg-center gap-lg-3 gap-xl-5'>
+                <ul className='navbar-nav mx-auto align-items-lg-center gap-lg-4 gap-xl-5'>
                   <li className='nav-item' data-bs-dismiss='offcanvas'>
                     <Link
                       className='nav-link customlink d-flex align-items-center gap-2 p-1'
@@ -152,26 +179,16 @@ const Navbar = () => {
                   <li className='nav-item' data-bs-dismiss='offcanvas'>
                     <a
                       className='nav-link customlink d-flex align-items-center gap-2 p-1'
-                      href='/#amenities'
-                      title='Amenities'
-                      aria-label='Amenities'
+                      href='/#about-us'
+                      title='About Us'
+                      aria-label='About Us'
                     >
-                      <span className='fw-semibold text-dark'>Amenities</span>
+                      <span className='fw-semibold text-dark'>About Us</span>
                     </a>
                   </li>
                   <li className='nav-item' data-bs-dismiss='offcanvas'>
                     <a
-                      className='nav-link customlink d-flex align-items-center gap-2 p-1'
-                      href='/#safety'
-                      title='Safety'
-                      aria-label='Safety'
-                    >
-                      <span className='fw-semibold text-dark'>Safety</span>
-                    </a>
-                  </li>
-                  <li className='nav-item' data-bs-dismiss='offcanvas'>
-                    <a
-                      href='https://wa.me'
+                      href={`https://wa.me{cleanWhatsapp}`}
                       target='_blank'
                       rel='noopener noreferrer'
                       className='nav-link customlink d-flex align-items-center gap-2 p-1'
@@ -184,13 +201,13 @@ const Navbar = () => {
                 </ul>
 
                 <div
-                  className='d-flex align-items-center justify-content-between mt-3 mt-lg-0 gap-3'
+                  className='d-flex align-items-center justify-content-between mt-3 mt-lg-0 gap-2'
                   data-bs-dismiss='offcanvas'
                 >
                   {user || isAuthenticated ? (
                     <>
                       <button
-                        className='btn fw-semibold text-white px-4 py-2 border-0'
+                        className='btn fw-semibold text-white px-3 px-lg-4 py-2 border-0'
                         style={{
                           backgroundColor: '#0066ff',
                           borderRadius: '10px',
@@ -202,9 +219,9 @@ const Navbar = () => {
                         Dashboard
                       </button>
                       <button
-                        className='btn fw-semibold text-white px-4 py-2 border-0'
+                        className='btn fw-semibold text-white px-3 px-lg-4 py-2 border-0'
                         style={{
-                          backgroundColor: 'red',
+                          backgroundColor: '#dc2626',
                           borderRadius: '10px',
                           fontSize: '0.9rem',
                           lineHeight: 1.1,

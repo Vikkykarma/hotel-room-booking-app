@@ -46,6 +46,15 @@ const HomeContentSchema = new mongoose.Schema(
                 comment: String,
             },
         ],
+        support: {
+            helpCenterUrl: { type: String, default: '#help' },
+            cancellationPolicy: { type: String, default: 'Free cancellation up to 24 hours before check-in.' },
+            privacyPolicy: { type: String, default: 'Your personal and payment data is 100% encrypted and secure.' },
+            termsAndConditions: { type: String, default: 'Standard check-in at 12:00 PM and check-out at 11:00 AM.' },
+            whatsappNumber: { type: String, default: '919876543210' },
+            supportEmail: { type: String, default: 'support@royalstay.com' },
+            supportPhone: { type: String, default: '+91 98765 43210' },
+        },
     },
     { timestamps: true }
 );

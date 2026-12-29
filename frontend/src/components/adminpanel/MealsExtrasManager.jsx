@@ -10,20 +10,17 @@ const MealsExtrasManager = ({ catalog = [], onRefresh }) => {
     price: '',
     tag: 'Veg',
     course: 'Main Course',
+    image: '',
   });
-  const [imageFile, setImageFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      Object.entries(form).forEach(([k, v]) => formData.append(k, v));
-      if (imageFile) formData.append('image', imageFile);
-
-      await api.post('/admin/catalog', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      await api.post('/admin/catalog', {
+        ...form,
+        price: Number(form.price),
       });
 
       alert(
@@ -36,9 +33,8 @@ const MealsExtrasManager = ({ catalog = [], onRefresh }) => {
         price: '',
         tag: form.type === 'meal' ? 'Veg' : 'Extra Service',
         course: 'Main Course',
+        image: '',
       });
-      setImageFile(null);
-      e.target.reset();
       onRefresh();
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to add item');
@@ -59,7 +55,7 @@ const MealsExtrasManager = ({ catalog = [], onRefresh }) => {
 
   return (
     <div>
-      <div className='card rounded-4 p-4 mb-4 clean-card border-0 shadow-sm'>
+      <div className='card rounded-4 p-3 p-md-4 mb-4 clean-card border-0 shadow-sm'>
         <h5 className='fw-bold mb-1'>🍽️ Add Meal Option & Extra Stuff</h5>
         <p className='text-muted small mb-3'>
           Yahan se add kiye gaye Meals aur Extra Services user ko booking ke
@@ -155,13 +151,14 @@ const MealsExtrasManager = ({ catalog = [], onRefresh }) => {
 
             <div className='col-md-4'>
               <label className='form-label small fw-bold'>
-                Item Photo (Optional)
+                Item Image URL (Optional)
               </label>
               <input
-                type='file'
-                accept='image/*'
+                type='url'
                 className='form-control'
-                onChange={(e) => setImageFile(e.target.files[0])}
+                placeholder='https://example.com'
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
               />
             </div>
 

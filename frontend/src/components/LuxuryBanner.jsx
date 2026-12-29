@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { STATIC_MEDIA } from './adminpanel/MediaHelper';
 
 const BANNER_VIDEOS = [
   {
@@ -7,21 +8,21 @@ const BANNER_VIDEOS = [
     tag: '01 / SANCTUARY',
     title: 'Royal Suites & Rooms',
     subtitle: 'Handcrafted comfort with panoramic views & plush bedding',
-    src: '/uploads/room.mp4',
+    src: `${STATIC_MEDIA.roomVideo}`,
   },
   {
     id: 2,
     tag: '02 / WELLNESS',
     title: 'Spa-Inspired Bathrooms',
     subtitle: 'Italian marble finishes, rain showers & deep soaking tubs',
-    src: '/uploads/bathroom.mp4',
+    src: `${STATIC_MEDIA.bathroomVideo}`,
   },
   {
     id: 3,
     tag: '03 / GRANDEUR',
     title: 'Luxury Hotel Corridors',
     subtitle: 'Warm ambient lighting, curated art & timeless architecture',
-    src: '/uploads/video4.mp4',
+    src: `${STATIC_MEDIA.corridorVideo}`,
   },
 ];
 

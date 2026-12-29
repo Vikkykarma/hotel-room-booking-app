@@ -69,4 +69,24 @@ router.put('/content', async (req, res) => {
     }
 });
 
+router.put('/content/footer', async (req, res) => {
+    try {
+        let content = await HomeContent.findOne();
+        if (content) {
+            content.hero = req.body.hero || content.hero;
+            content.deals = req.body.deals ?? content.deals;
+            content.videos = req.body.videos ?? content.videos;
+            content.places = req.body.places ?? content.places;
+            content.reviews = req.body.reviews ?? content.reviews;
+            content.support = req.body.support ?? content.support;
+            await content.save();
+        } else {
+            content = await HomeContent.create(req.body);
+        }
+        res.status(200).json(content);
+    } catch (error) {
+        res.status(500).json({ message: 'Error updating content', error: error.message });
+    }
+});
+
 export default router;

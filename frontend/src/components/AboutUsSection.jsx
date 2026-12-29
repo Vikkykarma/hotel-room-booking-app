@@ -1,41 +1,10 @@
 import React from 'react';
-import { FaBed, FaUtensils, FaTaxi } from 'react-icons/fa';
 
 const AboutUsSection = () => {
-  // const offerings = [
-  //   {
-  //     id: 1,
-  //     icon: <FaBed size={46} />,
-  //     title: 'Book Luxury Rooms',
-  //     subtitle: 'Stay in Comfort',
-  //     description:
-  //       'Choose from verified, well-furnished rooms and suites tailored for solo travelers, families, and business guests with instant confirmation.',
-  //     badge: 'Stay',
-  //   },
-  //   {
-  //     id: 2,
-  //     icon: <FaUtensils size={42} />,
-  //     title: 'Order Fresh Food',
-  //     subtitle: 'Dine Anytime',
-  //     description:
-  //       'Enjoy freshly prepared local delicacies and multi-cuisine meals delivered straight to your room or dining table at any hour.',
-  //     badge: 'Dine',
-  //   },
-  //   {
-  //     id: 3,
-  //     icon: <FaTaxi size={44} />,
-  //     title: 'Book Reliable Cabs',
-  //     subtitle: 'Ride with Ease',
-  //     description:
-  //       'Travel seamlessly across the city or to and from the airport with punctual, sanitized cabs and experienced local drivers.',
-  //     badge: 'Ride',
-  //   },
-  // ];
-
   return (
-    <section id='about-us' className='py-5'>
+    <section id='about-us' className='py-0'>
       <div className='container'>
-        <div className='row align-items-center g-4 mb-5'>
+        <div className='row align-items-center g-4 mb-0'>
           <div className='col-lg-6'>
             <span className='badge bg-primary bg-opacity-10 text-primary mb-2 px-3 py-2 rounded-pill'>
               About RoyalStay
@@ -49,7 +18,7 @@ const AboutUsSection = () => {
               business trip, or a family vacation, our platform takes care of
               every step of your journey.
             </p>
-            <p className='text-muted mb-4'>
+            <p className='text-muted mb-3'>
               From reserving your ideal room to ordering hot meals and booking
               reliable local transport, everything is just a few clicks away.
             </p>
@@ -82,9 +51,9 @@ const AboutUsSection = () => {
                 src='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSMdKmPfBbl6GtJHl9gnFuY2cLhDS9JC9ZnJUGg-cHKg&s=10'
                 alt='Luxury Hospitality Experience'
                 className='img-fluid w-100'
-                style={{ height: '360px', objectFit: 'cover' }}
+                style={{ height: '350px', objectFit: 'cover' }}
               />
-              <div className='card-body bg-brand-navy text-white p-4'>
+              <div className='card-body bg-brand-navy text-white p-3 p-md-4'>
                 <div className='d-flex justify-content-between align-items-center'>
                   <div>
                     <h5 className='fw-bold mb-1'>

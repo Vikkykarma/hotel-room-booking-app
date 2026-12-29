@@ -11,6 +11,7 @@ import {
   FaHeadset,
   FaStar,
 } from 'react-icons/fa';
+import { STATIC_MEDIA } from './adminpanel/MediaHelper';
 
 const buildDirectionsUrl = (lat, lng, travelMode = 'driving') => {
   const url = new URL('/maps/dir/', 'https://google.com');
@@ -58,7 +59,7 @@ const HeroSection = ({
     },
   ];
 
-  const videoSource = customHero?.videoUrl || '/video1.mp4';
+  const videoSource = customHero?.videoUrl || STATIC_MEDIA.heroVideo;
   const heroTitle = customHero?.title || 'Explore RoyalStay';
   const heroSubtitle = customHero?.subtitle || 'in your way!';
 

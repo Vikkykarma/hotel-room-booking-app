@@ -111,7 +111,7 @@ export const updateUserProfile = async (req, res) => {
             if (existingUser) {
                 return res.status(400).json({
                     success: false,
-                    message: "यह ईमेल पहले से किसी अन्य अकाउंट के साथ रजिस्टर है।",
+                    message: "email already register",
                 });
             }
             updates.email = normalizedEmail;

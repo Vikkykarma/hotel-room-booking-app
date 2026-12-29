@@ -95,8 +95,17 @@ export const updateRoom = async (req, res) => {
             updateData.anemities = JSON.parse(updateData.anemities);
         }
 
+        if (typeof updateData.images === 'string') {
+            try {
+                updateData.images = JSON.parse(updateData.images);
+            } catch {
+                updateData.images = updateData.images ? [updateData.images] : [];
+            }
+        }
+
         if (req.files && req.files.images && req.files.images.length > 0) {
-            updateData.images = req.files.images.map((file) => `/uploads/${file.filename}`);
+            const uploadedImgs = req.files.images.map((file) => `/uploads/${file.filename}`);
+            updateData.images = [...(updateData.images || []), ...uploadedImgs];
         }
 
         if (req.files && req.files.video && req.files.video[0]) {
@@ -117,6 +126,7 @@ export const updateRoom = async (req, res) => {
         return res.status(400).json({ message: error.message });
     }
 };
+
 
 export const deleteRoom = async (req, res) => {
     try {
@@ -386,3 +396,4 @@ export const deleteCatalogItem = async (req, res) => {
         return res.status(400).json({ message: error.message });
     }
 };
+

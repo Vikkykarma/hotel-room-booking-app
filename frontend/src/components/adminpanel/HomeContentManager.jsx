@@ -11,11 +11,20 @@ const defaultHeroState = {
   maxGuests: 10,
 };
 
+const defaultSupportState = {
+  whatsappNumber: '919876543210',
+  supportEmail: 'support@royalstay.com',
+  supportPhone: '+91 98765 43210',
+  cancellationPolicy: 'Free cancellation up to 24 hours before check-in.',
+  privacyPolicy: 'Your personal and payment data is 100% encrypted and secure.',
+  termsAndConditions:
+    'Standard check-in at 12:00 PM and check-out at 11:00 AM.',
+};
+
 const HomeContentManager = () => {
   const navigate = useNavigate();
   const [section, setSection] = useState('hero');
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   const [content, setContent] = useState({
     hero: defaultHeroState,
@@ -23,13 +32,13 @@ const HomeContentManager = () => {
     videos: [],
     places: [],
     reviews: [],
+    support: defaultSupportState,
   });
 
   const [newDeal, setNewDeal] = useState({
     title: '',
     subtitle: '',
     image: '',
-    gradient: 'linear-gradient(135deg, #2563eb 0%, #60a5fa 100%)',
   });
   const [newVideo, setNewVideo] = useState({
     title: '',
@@ -63,6 +72,7 @@ const HomeContentManager = () => {
           ...prev,
           ...res.data,
           hero: { ...defaultHeroState, ...(res.data.hero || {}) },
+          support: { ...defaultSupportState, ...(res.data.support || {}) },
         }));
         localStorage.setItem(
           'royalstay_home_content',
@@ -77,26 +87,9 @@ const HomeContentManager = () => {
           ...prev,
           ...parsed,
           hero: { ...defaultHeroState, ...(parsed.hero || {}) },
+          support: { ...defaultSupportState, ...(parsed.support || {}) },
         }));
       }
-    }
-  };
-
-  const handleFileUpload = async (file, onSuccess) => {
-    if (!file) return;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append('file', file);
-
-    try {
-      const res = await api.post('/homepage/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      onSuccess(res.data.url);
-    } catch (err) {
-      alert('File upload failed! Check backend /homepage/upload route.');
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -139,6 +132,12 @@ const HomeContentManager = () => {
     alert('Hero & Guest Selection settings updated successfully!');
   };
 
+  const handleSaveSupport = async (e) => {
+    e.preventDefault();
+    await saveChanges(content);
+    alert('Footer Support & Policy settings updated successfully!');
+  };
+
   const handleAddItem = (e) => {
     e.preventDefault();
     const id = Date.now();
@@ -146,12 +145,7 @@ const HomeContentManager = () => {
 
     if (section === 'deals') {
       updated.deals = [...updated.deals, { id, ...newDeal }];
-      setNewDeal({
-        title: '',
-        subtitle: '',
-        image: '',
-        gradient: 'linear-gradient(135deg, #2563eb 0%, #60a5fa 100%)',
-      });
+      setNewDeal({ title: '', subtitle: '', image: '' });
     } else if (section === 'videos') {
       updated.videos = [...updated.videos, { id, ...newVideo }];
       setNewVideo({ title: '', subtitle: '', src: '' });
@@ -188,13 +182,13 @@ const HomeContentManager = () => {
 
   return (
     <div className='container py-4'>
-      <div className='card rounded-4 border-0 shadow-sm p-4'>
+      <div className='card rounded-4 border-0 shadow-sm p-3 p-md-4'>
         <div className='d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 border-bottom pb-3'>
           <div>
-            <h4 className='fw-bold mb-1'>🎨 Homepage Content Manager</h4>
+            <h4 className='fw-bold mb-1'>🎨 Homepage & Support Manager</h4>
             <p className='text-muted small mb-0'>
-              Control Hero Video, Guest Selection Limits, Deals, Videos, Places
-              & Reviews
+              Control Hero Video URL, Guest Limits, Deals, Videos, Places,
+              Reviews & Footer Support
             </p>
           </div>
           <div className='d-flex gap-2'>
@@ -222,12 +216,13 @@ const HomeContentManager = () => {
             { key: 'videos', label: '🎥 Showcase Videos' },
             { key: 'places', label: '📍 Nearby Places' },
             { key: 'reviews', label: '⭐ Guest Reviews' },
+            { key: 'support', label: '🛟 Footer Support' },
           ].map((tab) => (
             <button
               key={tab.key}
               type='button'
               onClick={() => setSection(tab.key)}
-              className={`btn btn-sm rounded-pill px-4 py-2 fw-semibold ${
+              className={`btn btn-sm rounded-pill px-3 px-md-4 py-2 fw-semibold ${
                 section === tab.key ? 'btn-primary' : 'btn-light border'
               }`}
             >
@@ -239,39 +234,33 @@ const HomeContentManager = () => {
         {section === 'hero' ? (
           <form
             onSubmit={handleSaveHero}
-            className='p-4 rounded-4 bg-light border'
+            className='p-3 p-md-4 rounded-4 bg-light border'
           >
             <h6 className='fw-bold mb-3'>
-              Hero Background & Landing Page Guest Selection Control
+              Hero Background Video URL & Landing Page Guest Limits
             </h6>
             <div className='row g-3'>
               <div className='col-md-12'>
                 <label className='form-label small fw-semibold'>
-                  Choose Video File (.mp4)
+                  Hero Background Video URL (.mp4)
                 </label>
                 <input
-                  type='file'
-                  accept='video/*'
+                  type='url'
                   className='form-control'
-                  disabled={uploading}
+                  placeholder='https://example.com'
+                  value={content.hero?.videoUrl || ''}
                   onChange={(e) =>
-                    handleFileUpload(e.target.files[0], (url) =>
-                      setContent({
-                        ...content,
-                        hero: { ...content.hero, videoUrl: url },
-                      })
-                    )
+                    setContent({
+                      ...content,
+                      hero: { ...content.hero, videoUrl: e.target.value },
+                    })
                   }
                 />
-                {uploading && (
-                  <small className='text-primary fw-semibold d-block mt-1'>
-                    ⏳ Uploading video file, please wait...
-                  </small>
-                )}
                 {content.hero?.videoUrl && (
                   <video
                     src={content.hero.videoUrl}
                     controls
+                    muted
                     className='mt-2 rounded-3 border'
                     style={{ maxHeight: '150px' }}
                   />
@@ -320,11 +309,7 @@ const HomeContentManager = () => {
                   <h6 className='fw-bold text-primary small mb-1'>
                     👥 Landing Page Guest Selection Limits
                   </h6>
-                  <p className='text-muted small mb-3'>
-                    Set the default, minimum, and maximum guests users can
-                    select on the homepage search bar.
-                  </p>
-                  <div className='row g-3'>
+                  <div className='row g-3 mt-1'>
                     <div className='col-md-4'>
                       <label className='form-label small fw-bold'>
                         Minimum Guests *
@@ -401,7 +386,7 @@ const HomeContentManager = () => {
             <div className='mt-3 d-flex gap-2'>
               <button
                 type='submit'
-                disabled={uploading || loading}
+                disabled={loading}
                 className='btn btn-primary rounded-pill px-4 fw-semibold'
               >
                 {loading ? 'Saving...' : 'Save Hero & Guest Settings'}
@@ -419,6 +404,139 @@ const HomeContentManager = () => {
                 Reset Default
               </button>
             </div>
+          </form>
+        ) : section === 'support' ? (
+          <form
+            onSubmit={handleSaveSupport}
+            className='p-3 p-md-4 rounded-4 bg-light border'
+          >
+            <h6 className='fw-bold mb-3'>
+              🛟 Manage Footer Support & Legal Policies
+            </h6>
+            <div className='row g-3'>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  WhatsApp Support Number (with country code)
+                </label>
+                <input
+                  type='text'
+                  className='form-control'
+                  placeholder='919876543210'
+                  value={content.support?.whatsappNumber || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        whatsappNumber: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  Support Email
+                </label>
+                <input
+                  type='email'
+                  className='form-control'
+                  value={content.support?.supportEmail || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        supportEmail: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  Support Phone
+                </label>
+                <input
+                  type='text'
+                  className='form-control'
+                  value={content.support?.supportPhone || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        supportPhone: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  Cancellation Policy Text
+                </label>
+                <textarea
+                  rows='3'
+                  className='form-control'
+                  value={content.support?.cancellationPolicy || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        cancellationPolicy: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  Privacy Policy Text
+                </label>
+                <textarea
+                  rows='3'
+                  className='form-control'
+                  value={content.support?.privacyPolicy || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        privacyPolicy: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+              <div className='col-md-4'>
+                <label className='form-label small fw-bold'>
+                  Terms & Conditions Text
+                </label>
+                <textarea
+                  rows='3'
+                  className='form-control'
+                  value={content.support?.termsAndConditions || ''}
+                  onChange={(e) =>
+                    setContent({
+                      ...content,
+                      support: {
+                        ...content.support,
+                        termsAndConditions: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <button
+              type='submit'
+              disabled={loading}
+              className='btn btn-primary rounded-pill px-4 mt-3 fw-semibold'
+            >
+              {loading ? 'Saving...' : 'Save Support Settings'}
+            </button>
           </form>
         ) : (
           <>
@@ -458,16 +576,14 @@ const HomeContentManager = () => {
                   </div>
                   <div className='col-md-4'>
                     <input
-                      type='file'
-                      accept='image/*'
+                      type='url'
                       className='form-control'
-                      disabled={uploading}
+                      placeholder='Deal Image URL (https://...)'
+                      value={newDeal.image}
                       onChange={(e) =>
-                        handleFileUpload(e.target.files[0], (url) =>
-                          setNewDeal({ ...newDeal, image: url })
-                        )
+                        setNewDeal({ ...newDeal, image: e.target.value })
                       }
-                      required={!newDeal.image}
+                      required
                     />
                   </div>
                 </div>
@@ -501,16 +617,14 @@ const HomeContentManager = () => {
                   </div>
                   <div className='col-md-4'>
                     <input
-                      type='file'
-                      accept='video/*'
+                      type='url'
                       className='form-control'
-                      disabled={uploading}
+                      placeholder='Video MP4 URL (https://...)'
+                      value={newVideo.src}
                       onChange={(e) =>
-                        handleFileUpload(e.target.files[0], (url) =>
-                          setNewVideo({ ...newVideo, src: url })
-                        )
+                        setNewVideo({ ...newVideo, src: e.target.value })
                       }
-                      required={!newVideo.src}
+                      required
                     />
                   </div>
                 </div>
@@ -556,16 +670,14 @@ const HomeContentManager = () => {
                   </div>
                   <div className='col-md-4'>
                     <input
-                      type='file'
-                      accept='image/*'
+                      type='url'
                       className='form-control'
-                      disabled={uploading}
+                      placeholder='Place Image URL (https://...)'
+                      value={newPlace.image}
                       onChange={(e) =>
-                        handleFileUpload(e.target.files[0], (url) =>
-                          setNewPlace({ ...newPlace, image: url })
-                        )
+                        setNewPlace({ ...newPlace, image: e.target.value })
                       }
-                      required={!newPlace.image}
+                      required
                     />
                   </div>
                   <div className='col-12'>
@@ -657,10 +769,10 @@ const HomeContentManager = () => {
 
               <button
                 type='submit'
-                disabled={uploading || loading}
+                disabled={loading}
                 className='btn btn-primary rounded-pill px-4 mt-3 fw-semibold'
               >
-                {uploading ? '⏳ Uploading File...' : '+ Add to Homepage'}
+                + Add to Homepage
               </button>
             </form>
 
@@ -688,8 +800,7 @@ const HomeContentManager = () => {
               ))}
               {content[section]?.length === 0 && (
                 <p className='text-muted small text-center my-3'>
-                  No custom items added yet. Default items are showing on
-                  Homepage.
+                  No custom items added yet.
                 </p>
               )}
             </div>

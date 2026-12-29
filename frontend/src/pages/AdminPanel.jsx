@@ -46,10 +46,6 @@ const AdminPanel = () => {
 
   const [existingImages, setExistingImages] = useState([]);
   const [existingVideo, setExistingVideo] = useState('');
-  const [selectedImageFiles, setSelectedImageFiles] = useState([]);
-  const [selectedVideoFile, setSelectedVideoFile] = useState(null);
-  const [newImagePreviews, setNewImagePreviews] = useState([]);
-  const [newVideoPreview, setNewVideoPreview] = useState('');
 
   const fetchDashboardData = async () => {
     try {
@@ -163,30 +159,18 @@ const AdminPanel = () => {
     });
   };
 
-  const handleImageFilesChange = (e) => {
-    const files = Array.from(e.target.files);
-    setSelectedImageFiles(files);
-    setNewImagePreviews(files.map((file) => URL.createObjectURL(file)));
+  const handleAddImageUrl = (url) => {
+    if (existingImages.includes(url) || existingImages.length >= 5) return;
+    setExistingImages((prev) => [...prev, url]);
   };
 
-  const handleVideoFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSelectedVideoFile(file);
-      setNewVideoPreview(URL.createObjectURL(file));
-    } else {
-      setSelectedVideoFile(null);
-      setNewVideoPreview('');
-    }
+  const handleRemoveImageUrl = (url) => {
+    setExistingImages((prev) => prev.filter((item) => item !== url));
   };
 
   const resetMediaStates = () => {
     setExistingImages([]);
     setExistingVideo('');
-    setSelectedImageFiles([]);
-    setSelectedVideoFile(null);
-    setNewImagePreviews([]);
-    setNewVideoPreview('');
   };
 
   const openAddRoomForm = () => {
@@ -226,29 +210,23 @@ const AdminPanel = () => {
     setSubmitting(true);
 
     try {
-      const formData = new FormData();
-      formData.append('roomnumber', Number(roomForm.roomnumber));
-      formData.append('roomtype', roomForm.roomtype);
-      formData.append('capacity', roomForm.capacity);
-      formData.append('price', Number(roomForm.price));
-      formData.append('floor', Number(roomForm.floor));
-      formData.append('isavailable', roomForm.isavailable);
-      formData.append('anemities', JSON.stringify(roomForm.anemities));
-
-      if (selectedImageFiles.length > 0) {
-        selectedImageFiles.forEach((file) => formData.append('images', file));
-      }
-      if (selectedVideoFile) {
-        formData.append('video', selectedVideoFile);
-      }
-
-      const config = { headers: { 'Content-Type': 'multipart/form-data' } };
+      const payload = {
+        roomnumber: Number(roomForm.roomnumber),
+        roomtype: roomForm.roomtype,
+        capacity: roomForm.capacity,
+        price: Number(roomForm.price),
+        floor: Number(roomForm.floor),
+        isavailable: roomForm.isavailable,
+        anemities: roomForm.anemities,
+        images: existingImages,
+        video: existingVideo.trim(),
+      };
 
       if (editingRoomId) {
-        await api.put(`/admin/update-room/${editingRoomId}`, formData, config);
+        await api.put(`/admin/update-room/${editingRoomId}`, payload);
         alert('Room updated successfully!');
       } else {
-        await api.post('/admin/add-room', formData, config);
+        await api.post('/admin/add-room', payload);
         alert('New room added successfully!');
       }
 
@@ -302,7 +280,7 @@ const AdminPanel = () => {
           onRefresh={fetchDashboardData}
         />
 
-        <main className='container-fluid p-4 overflow-y-auto'>
+        <main className='container-fluid p-3 p-md-4 overflow-y-auto'>
           {loading ? (
             <div className='text-center py-5'>
               <div className='spinner-border text-primary'></div>
@@ -397,12 +375,11 @@ const AdminPanel = () => {
                 onInputChange: handleRoomInputChange,
                 onAddCustomFacility: handleAddCustomFacility,
                 onRemoveCustomFacility: handleRemoveCustomFacility,
-                onImageFilesChange: handleImageFilesChange,
-                onVideoFileChange: handleVideoFileChange,
+                onAddImageUrl: handleAddImageUrl,
+                onRemoveImageUrl: handleRemoveImageUrl,
+                onVideoUrlChange: setExistingVideo,
                 existingImages,
                 existingVideo,
-                newImagePreviews,
-                newVideoPreview,
                 submitting,
                 onSave: handleSaveRoom,
               }}

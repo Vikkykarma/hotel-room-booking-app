@@ -7,17 +7,17 @@ const RoomFormModal = ({
   onInputChange,
   onAddCustomFacility,
   onRemoveCustomFacility,
-  onImageFilesChange,
-  onVideoFileChange,
-  existingImages,
-  existingVideo,
-  newImagePreviews,
-  newVideoPreview,
+  onAddImageUrl,
+  onRemoveImageUrl,
+  onVideoUrlChange,
+  existingImages = [],
+  existingVideo = '',
   submitting,
   onSave,
   onClose,
 }) => {
   const [facilityInput, setFacilityInput] = useState('');
+  const [imageUrlInput, setImageUrlInput] = useState('');
 
   const handleAddFacilityClick = () => {
     const trimmed = facilityInput.trim();
@@ -26,8 +26,15 @@ const RoomFormModal = ({
     setFacilityInput('');
   };
 
+  const handleAddImgUrlClick = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    onAddImageUrl(trimmed);
+    setImageUrlInput('');
+  };
+
   return (
-    <div className='card rounded-4 p-4 mb-4 border-start border-4 border-primary bg-white clean-card shadow-sm'>
+    <div className='card rounded-4 p-3 p-md-4 mb-4 border-start border-4 border-primary bg-white clean-card shadow-sm'>
       <div className='d-flex justify-content-between align-items-center mb-3'>
         <h5 className='fw-bold mb-0'>
           {editingRoomId ? `Edit Room #${roomForm.roomnumber}` : 'Add New Room'}
@@ -37,7 +44,7 @@ const RoomFormModal = ({
 
       <form onSubmit={onSave}>
         <div className='row g-3'>
-          <div className='col-md-3'>
+          <div className='col-6 col-md-3'>
             <label className='form-label small fw-bold'>Room Number *</label>
             <input
               type='number'
@@ -48,7 +55,7 @@ const RoomFormModal = ({
               required
             />
           </div>
-          <div className='col-md-3'>
+          <div className='col-6 col-md-3'>
             <label className='form-label small fw-bold'>Room Type *</label>
             <input
               type='text'
@@ -59,7 +66,7 @@ const RoomFormModal = ({
               required
             />
           </div>
-          <div className='col-md-3'>
+          <div className='col-6 col-md-3'>
             <label className='form-label small fw-bold'>
               Price / Night (₹) *
             </label>
@@ -72,7 +79,7 @@ const RoomFormModal = ({
               required
             />
           </div>
-          <div className='col-md-3'>
+          <div className='col-6 col-md-3'>
             <label className='form-label small fw-bold'>Floor *</label>
             <input
               type='number'
@@ -108,7 +115,7 @@ const RoomFormModal = ({
           </div>
 
           {/* Standard Checkboxes */}
-          <div className='col-12 d-flex flex-wrap gap-4 pt-2'>
+          <div className='col-12 d-flex flex-wrap gap-3 pt-2'>
             <div className='form-check'>
               <input
                 type='checkbox'
@@ -226,64 +233,74 @@ const RoomFormModal = ({
             </div>
           </div>
 
-          {/* Room Photos & Tour Video */}
+          {/* Direct URLs for Room Photos & Tour Video */}
           <div className='col-12 mt-2'>
             <div className='p-3 rounded-4 border bg-light'>
               <h6 className='fw-bold mb-3 text-dark'>
-                Room Photos & Tour Video
+                Room Photos & Tour Video (Direct URLs)
               </h6>
               <div className='row g-4'>
                 <div className='col-md-6'>
                   <label className='form-label small fw-bold'>
-                    Upload Room Images (Max 5)
+                    Add Room Image URL (Max 5)
                   </label>
-                  <input
-                    type='file'
-                    accept='image/*'
-                    multiple
-                    className='form-control mb-3'
-                    onChange={onImageFilesChange}
-                  />
-                  {editingRoomId && existingImages.length > 0 && (
-                    <div className='mb-3'>
+                  <div className='input-group mb-2'>
+                    <input
+                      type='url'
+                      className='form-control form-control-sm'
+                      placeholder='https://example.com'
+                      value={imageUrlInput}
+                      onChange={(e) => setImageUrlInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddImgUrlClick();
+                        }
+                      }}
+                    />
+                    <button
+                      type='button'
+                      onClick={handleAddImgUrlClick}
+                      disabled={existingImages.length >= 5}
+                      className='btn btn-primary btn-sm px-3 fw-semibold'
+                    >
+                      + Add URL
+                    </button>
+                  </div>
+
+                  {existingImages.length > 0 && (
+                    <div className='mt-2'>
                       <span className='badge bg-secondary mb-2'>
-                        Current Saved Images ({existingImages.length})
+                        Saved Image URLs ({existingImages.length}/5)
                       </span>
                       <div className='d-flex flex-wrap gap-2'>
                         {existingImages.map((img, i) => (
-                          <img
-                            key={i}
-                            src={getMediaUrl(img)}
-                            alt={`Existing ${i + 1}`}
-                            className='rounded-3 border shadow-sm'
-                            style={{
-                              width: '85px',
-                              height: '65px',
-                              objectFit: 'cover',
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {newImagePreviews.length > 0 && (
-                    <div>
-                      <span className='badge bg-success mb-2'>
-                        New Images ({newImagePreviews.length})
-                      </span>
-                      <div className='d-flex flex-wrap gap-2'>
-                        {newImagePreviews.map((preview, i) => (
-                          <img
-                            key={i}
-                            src={preview}
-                            alt={`New ${i + 1}`}
-                            className='rounded-3 border border-2 border-success shadow-sm'
-                            style={{
-                              width: '85px',
-                              height: '65px',
-                              objectFit: 'cover',
-                            }}
-                          />
+                          <div key={i} className='position-relative'>
+                            <img
+                              src={getMediaUrl(img)}
+                              alt={`Room ${i + 1}`}
+                              className='rounded-3 border shadow-sm'
+                              style={{
+                                width: '85px',
+                                height: '65px',
+                                objectFit: 'cover',
+                              }}
+                            />
+                            <button
+                              type='button'
+                              onClick={() => onRemoveImageUrl(img)}
+                              className='btn btn-danger btn-sm p-0 rounded-circle position-absolute top-0 end-0 shadow'
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                fontSize: '10px',
+                                lineHeight: 1,
+                              }}
+                              title='Remove Image'
+                            >
+                              ✕
+                            </button>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -292,52 +309,33 @@ const RoomFormModal = ({
 
                 <div className='col-md-6'>
                   <label className='form-label small fw-bold'>
-                    Upload Room Tour Video (MP4)
+                    Room Tour Video URL (.mp4)
                   </label>
                   <input
-                    type='file'
-                    accept='video/*'
-                    className='form-control mb-3'
-                    onChange={onVideoFileChange}
+                    type='url'
+                    className='form-control form-control-sm mb-3'
+                    placeholder='https://example.com'
+                    value={existingVideo}
+                    onChange={(e) => onVideoUrlChange(e.target.value)}
                   />
-                  <div className='d-flex flex-wrap gap-3'>
-                    {editingRoomId && existingVideo && (
-                      <div>
-                        <span className='badge bg-secondary d-block mb-2 text-start'>
-                          Current Saved Video
-                        </span>
-                        <video
-                          src={getMediaUrl(existingVideo)}
-                          controls
-                          muted
-                          className='rounded-3 border shadow-sm bg-dark'
-                          style={{
-                            width: '190px',
-                            height: '115px',
-                            objectFit: 'cover',
-                          }}
-                        />
-                      </div>
-                    )}
-                    {newVideoPreview && (
-                      <div>
-                        <span className='badge bg-success d-block mb-2 text-start'>
-                          New Video
-                        </span>
-                        <video
-                          src={newVideoPreview}
-                          controls
-                          muted
-                          className='rounded-3 border border-2 border-success shadow-sm bg-dark'
-                          style={{
-                            width: '190px',
-                            height: '115px',
-                            objectFit: 'cover',
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
+                  {existingVideo && (
+                    <div>
+                      <span className='badge bg-secondary d-block mb-2 text-start'>
+                        Video Preview
+                      </span>
+                      <video
+                        src={getMediaUrl(existingVideo)}
+                        controls
+                        muted
+                        className='rounded-3 border shadow-sm bg-dark'
+                        style={{
+                          width: '200px',
+                          height: '115px',
+                          objectFit: 'cover',
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
