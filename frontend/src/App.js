@@ -13,22 +13,19 @@ import HandleRazorPayment from './pages/PaymentGateway';
 import UserDashBoard from './components/userdashboard/UserDashboard.jsx';
 import LoginPage from './pages/LoginPage';
 import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { fetchUser } from './redux/UserSlice';
 import HomeContentManager from './components/adminpanel/HomeContentManager.jsx';
 import AdminBookingDetail from './components/adminpanel/adminbookingdetail/AdminBookingDetail.jsx';
-import CustomAlert from './components/CustomAlert.jsx';
+import CustomAlert, { showAlert } from './components/CustomAlert.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import { requestAndSaveFcmToken, listenForegroundMessages } from './firebase';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
-
   useEffect(() => {
-    if (!hash) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    if (!hash) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [pathname, hash]);
-
   return null;
 }
 
@@ -38,10 +35,32 @@ export default function App() {
   const isLogin = location.pathname === '/login';
   const isAdmin = location.pathname.startsWith('/admin');
   const dispatch = useDispatch();
+  const { isAuthenticated } = useSelector((state) => state.user);
 
   useEffect(() => {
     dispatch(fetchUser());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      requestAndSaveFcmToken();
+    }
+    const unsubscribe = listenForegroundMessages((payload) => {
+      const title = payload.notification?.title || 'New Offer';
+      const body = payload.notification?.body || '';
+      showAlert(body, 'info', `🔔 ${title}`);
+
+      if (Notification.permission === 'granted') {
+        new Notification(title, {
+          body,
+          icon: '/favicon.ico',
+        });
+      }
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [isAuthenticated]);
 
   return (
     <div className='bg-brand-light min-vh-100 d-flex flex-column'>
@@ -55,7 +74,6 @@ export default function App() {
         style={{ paddingTop: isHome || isLogin || isAdmin ? '0px' : '78px' }}
       >
         <Routes>
-          {/* Public Routes */}
           <Route path='/login' element={<LoginPage />} />
           <Route path='/' element={<HomePage />} />
           <Route path='/select-room' element={<SelectRoom />} />
@@ -64,7 +82,6 @@ export default function App() {
           <Route path='/booking' element={<GuestDetails />} />
           <Route path='/payment' element={<HandleRazorPayment />} />
 
-          {/* Protected User Route */}
           <Route
             path='/userdashboard'
             element={
@@ -73,8 +90,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-
-          {/* Protected Admin Routes */}
           <Route
             path='/admin'
             element={

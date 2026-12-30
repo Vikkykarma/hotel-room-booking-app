@@ -100,6 +100,13 @@ const AdminSidebar = ({
       onClick: () => setActiveTab('meals-extras'),
     },
     {
+      id: 'notifications-messages',
+      label: 'Notifications & Queries',
+      icon: '🔔',
+      active: activeTab === 'notifications-messages',
+      onClick: () => setActiveTab('notifications-messages'),
+    },
+    {
       id: 'home-page',
       label: 'Home Page',
       icon: '🛖',
@@ -110,7 +117,7 @@ const AdminSidebar = ({
   return (
     <aside
       className='bg-brand-navy text-white d-none d-lg-flex flex-column flex-shrink-0 p-3 shadow'
-      style={{ width: '260px' }}
+      style={{ width: '290px' }}
     >
       <div className='d-flex align-items-center gap-2 pb-3 mb-3 border-bottom border-secondary'>
         <div

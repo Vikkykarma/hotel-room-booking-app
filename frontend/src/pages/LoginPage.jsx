@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import api from '../api/axios';
 import { fetchUser } from '../redux/UserSlice';
+import { requestAndSaveFcmToken } from '../firebase';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -23,6 +24,7 @@ const LoginPage = () => {
       try {
         const res = await api.post('/profile/login', { email, password });
         await dispatch(fetchUser());
+        await requestAndSaveFcmToken();
         alert(res.data?.message || 'Login successful!');
         const loggedUser = res.data?.user;
         const redirectPath =

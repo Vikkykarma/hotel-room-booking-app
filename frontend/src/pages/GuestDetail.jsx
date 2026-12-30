@@ -15,12 +15,11 @@ const GuestDetails = () => {
     idType: 'Aadhaar Card',
     idNumber: '',
     specialRequest: '',
-    paymentMethod: 'Partial Payment',
   });
 
   const initialTotal = Number(checkoutData?.grandTotal || 0);
-  // अब केवल 'PARTIAL' या 'FULL' पेमेंट ही उपलब्ध होगा (Zero Payment हटा दिया गया है)
   const [paymentMode, setPaymentMode] = useState('PARTIAL');
+  const [paymentChannel, setPaymentChannel] = useState('QR_SCAN'); // 'QR_SCAN' | 'RAZORPAY'
   const [advanceAmount, setAdvanceAmount] = useState(
     Math.max(1, Math.round(initialTotal / 2))
   );
@@ -57,6 +56,18 @@ const GuestDetails = () => {
     grandTotal,
   } = checkoutData;
 
+  const payableNow =
+    paymentMode === 'PARTIAL' ? Number(advanceAmount) : Number(grandTotal);
+
+  const upiId = process.env.REACT_APP_HOTEL_UPI_ID || 'royalstay@upi';
+  const upiName = encodeURIComponent(
+    process.env.REACT_APP_HOTEL_UPI_NAME || 'RoyalStay Hotels'
+  );
+  const upiLink = `upi://pay?pa=${upiId}&pn=${upiName}&am=${payableNow}&cu=INR`;
+  const qrImageUrl = `https://qrserver.com{encodeURIComponent(
+    upiLink
+  )}`;
+
   const handleChange = (e) => {
     setGuest({ ...guest, [e.target.name]: e.target.value });
   };
@@ -83,13 +94,8 @@ const GuestDetails = () => {
     e.preventDefault();
     setError('');
 
-    const payableNow =
-      paymentMode === 'PARTIAL' ? Number(advanceAmount) : Number(grandTotal);
-
     if (!payableNow || payableNow <= 0) {
-      setError(
-        'Bina payment ke room book nahi ho sakta. Kripya advance ya full payment karein.'
-      );
+      setError('Kripya valid advance ya full payment amount enter karein.');
       return;
     }
 
@@ -99,6 +105,13 @@ const GuestDetails = () => {
     ) {
       setError(
         `Partial advance amount ₹1 se ₹${grandTotal - 1} ke beech hona chahiye.`
+      );
+      return;
+    }
+
+    if (paymentChannel === 'QR_SCAN' && !screenshotFile) {
+      setError(
+        'QR Code scan karke payment karne ke baad screenshot upload karna zaroori hai.'
       );
       return;
     }
@@ -126,18 +139,27 @@ const GuestDetails = () => {
         subTotal: Number(subTotal),
         gst: Number(gst),
         totalAmount: Number(grandTotal),
-        paymentMethod:
-          paymentMode === 'PARTIAL' ? 'Partial Payment' : 'UPI / QR',
+        paymentMethod: 'UPI / QR',
         paymentStatus: 'Pending',
         paymentScreenshot: uploadedScreenshotUrl,
       };
 
-      // हर बुकिंग के लिए Razorpay पेमेंट अनिवार्य है
-      await HandleRazorPayment(payload, navigate, payableNow);
+      if (paymentChannel === 'QR_SCAN') {
+        const res = await api.post('/booking/roombooking', {
+          bookingPayload: payload,
+          paidNowAmount: payableNow,
+        });
+        alert(
+          res.data?.message || 'QR Payment Screenshot submitted & Room Booked!'
+        );
+        localStorage.setItem('booking_updated', Date.now().toString());
+        navigate('/userdashboard', { state: { booking: res.data?.booking } });
+      } else {
+        await HandleRazorPayment(payload, navigate, payableNow);
+      }
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          'Payment initiation failed. Please try again.'
+        err.response?.data?.message || 'Booking failed. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -169,8 +191,8 @@ const GuestDetails = () => {
             <div className='card rounded-4 p-4 clean-card'>
               <h5 className='fw-bold mb-1'>Primary Guest Information</h5>
               <p className='text-muted small mb-4'>
-                Enter guest details and pay advance or full amount to confirm
-                your booking.
+                Guest details enter karein aur QR code scan karke ya online
+                payment se room book karein.
               </p>
 
               {error && (
@@ -266,15 +288,9 @@ const GuestDetails = () => {
                     ></textarea>
                   </div>
 
-                  {/* Only 2 Payment Plans: Partial Advance OR Full Payment */}
+                  {/* Step A: Choose Payment Amount (Partial / Full) */}
                   <div className='col-12 mt-4'>
-                    <div className='d-flex justify-content-between align-items-center mb-3'>
-                      <h6 className='fw-bold mb-0'>Choose Payment Plan *</h6>
-                      <span className='badge bg-danger bg-opacity-10 text-danger'>
-                        Advance or Full Payment Required
-                      </span>
-                    </div>
-
+                    <h6 className='fw-bold mb-2'>1. Choose Payment Plan *</h6>
                     <div className='row g-3'>
                       {[
                         {
@@ -284,8 +300,8 @@ const GuestDetails = () => {
                         },
                         {
                           mode: 'FULL',
-                          title: 'Full Online Payment',
-                          sub: `Pay ₹${grandTotal} now via UPI / Card / NetBanking`,
+                          title: 'Full Payment',
+                          sub: `Pay ₹${grandTotal} now`,
                         },
                       ].map((plan) => (
                         <div className='col-12 col-sm-6' key={plan.mode}>
@@ -313,8 +329,7 @@ const GuestDetails = () => {
                     {paymentMode === 'PARTIAL' && (
                       <div className='mt-3 p-3 rounded-4 bg-warning bg-opacity-10 border border-warning'>
                         <label className='form-label small fw-bold text-dark mb-1'>
-                          Enter Advance Amount (₹) — Default 50%: ₹
-                          {Math.max(1, Math.round(grandTotal / 2))}
+                          Enter Advance Amount (₹)
                         </label>
                         <input
                           type='number'
@@ -338,31 +353,83 @@ const GuestDetails = () => {
                     )}
                   </div>
 
-                  {/* Optional Payment Screenshot Upload */}
-                  <div className='col-12 mt-3'>
-                    <div className='p-3 rounded-4 bg-light border'>
-                      <label className='form-label small fw-bold text-dark mb-1'>
-                        Upload Payment Screenshot (Optional)
-                      </label>
-                      <p className='text-muted small mb-2'>
-                        Agar aapne UPI/Transfer kiya hai, to screenshot upload
-                        karein (Admin ko dikhega).
-                      </p>
-                      <input
-                        type='file'
-                        accept='image/*'
-                        className='form-control form-control-sm'
-                        onChange={handleScreenshotChange}
-                      />
-                      {screenshotPreview && (
-                        <img
-                          src={screenshotPreview}
-                          alt='Payment Screenshot Preview'
-                          className='mt-2 rounded-3 border shadow-sm'
-                          style={{ maxHeight: '130px' }}
-                        />
-                      )}
+                  {/* Step B: Choose Payment Method (QR Scan + Screenshot OR Razorpay) */}
+                  <div className='col-12 mt-4'>
+                    <h6 className='fw-bold mb-2'>2. Select Payment Method *</h6>
+                    <div className='row g-3 mb-3'>
+                      <div className='col-sm-6'>
+                        <div
+                          onClick={() => setPaymentChannel('QR_SCAN')}
+                          className={`p-3 rounded-4 border ${
+                            paymentChannel === 'QR_SCAN'
+                              ? 'border-primary bg-primary bg-opacity-10 text-primary fw-bold'
+                              : 'bg-light'
+                          }`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          📱 Scan QR Code & Upload Screenshot
+                        </div>
+                      </div>
+                      <div className='col-sm-6'>
+                        <div
+                          onClick={() => setPaymentChannel('RAZORPAY')}
+                          className={`p-3 rounded-4 border ${
+                            paymentChannel === 'RAZORPAY'
+                              ? 'border-primary bg-primary bg-opacity-10 text-primary fw-bold'
+                              : 'bg-light'
+                          }`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          💳 Pay Instantly via Razorpay
+                        </div>
+                      </div>
                     </div>
+
+                    {paymentChannel === 'QR_SCAN' && (
+                      <div className='p-4 rounded-4 bg-light border text-center'>
+                        <span className='badge bg-primary mb-2'>
+                          SCAN & PAY ₹{payableNow}
+                        </span>
+                        <h6 className='fw-bold mb-1'>
+                          Scan QR with GPay, PhonePe, Paytm or any UPI App
+                        </h6>
+                        <p className='text-muted small mb-3'>
+                          UPI ID: <strong>{upiId}</strong>
+                        </p>
+
+                        <div className='bg-white p-3 rounded-4 d-inline-block shadow-sm border mb-3'>
+                          <img
+                            src={qrImageUrl}
+                            alt='UPI Payment QR Code'
+                            style={{ width: '200px', height: '200px' }}
+                          />
+                        </div>
+
+                        <div className='text-start mt-2'>
+                          <label className='form-label small fw-bold text-dark'>
+                            Upload Payment Screenshot (Required for QR Booking)
+                            *
+                          </label>
+                          <input
+                            type='file'
+                            accept='image/*'
+                            className='form-control form-control-sm'
+                            onChange={handleScreenshotChange}
+                            required
+                          />
+                          {screenshotPreview && (
+                            <div className='text-center mt-3'>
+                              <img
+                                src={screenshotPreview}
+                                alt='Payment Screenshot Preview'
+                                className='rounded-3 border shadow-sm'
+                                style={{ maxHeight: '150px' }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className='col-12 mt-4'>
@@ -372,10 +439,10 @@ const GuestDetails = () => {
                       className='btn btn-brand-blue w-100 py-3 rounded-pill fs-6'
                     >
                       {loading
-                        ? 'Opening Payment Gateway...'
-                        : paymentMode === 'PARTIAL'
-                          ? `Pay Advance ₹${advanceAmount} & Book Room →`
-                          : `Pay Full ₹${grandTotal} & Book Room →`}
+                        ? 'Processing Booking...'
+                        : paymentChannel === 'QR_SCAN'
+                          ? `Submit Screenshot & Book Room (₹${payableNow}) →`
+                          : `Pay ₹${payableNow} Online & Book Room →`}
                     </button>
                   </div>
                 </div>
@@ -424,44 +491,6 @@ const GuestDetails = () => {
                     <strong>₹{r.price * nights}</strong>
                   </div>
                 ))}
-
-                {selectedFoodItems.length > 0 && (
-                  <>
-                    <h6 className='fw-bold small text-uppercase text-primary mt-3 mb-2'>
-                      Added Meals
-                    </h6>
-                    {selectedFoodItems.map((food) => (
-                      <div
-                        key={food.id}
-                        className='d-flex justify-content-between small mb-2 text-success'
-                      >
-                        <span>
-                          {food.name} × {food.quantity}
-                        </span>
-                        <strong>₹{food.total}</strong>
-                      </div>
-                    ))}
-                  </>
-                )}
-
-                {selectedExtraItems.length > 0 && (
-                  <>
-                    <h6 className='fw-bold small text-uppercase text-warning mt-3 mb-2'>
-                      Extra Stuff
-                    </h6>
-                    {selectedExtraItems.map((ext) => (
-                      <div
-                        key={ext.id}
-                        className='d-flex justify-content-between small mb-2 text-dark'
-                      >
-                        <span>
-                          {ext.name} × {ext.quantity}
-                        </span>
-                        <strong>₹{ext.total}</strong>
-                      </div>
-                    ))}
-                  </>
-                )}
               </div>
 
               <hr />

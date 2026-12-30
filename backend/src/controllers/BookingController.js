@@ -1,12 +1,100 @@
 import BookingModel from '../models/BookingModel.js';
 import RoomModel from '../models/RoomModel.js';
 
-// Bina payment ke direct booking band kar di gayi hai
+// QR Scan + Payment Screenshot ke saath Direct Room Booking
 export const RoomBooking = async (req, res) => {
     try {
-        return res.status(400).json({
-            success: false,
-            message: 'Online advance or full payment is mandatory to book a room.',
+        const { bookingPayload, paidNowAmount } = req.body;
+
+        if (!bookingPayload?.paymentScreenshot) {
+            return res.status(400).json({
+                success: false,
+                message: 'QR payment ke baad payment screenshot upload karna anivarya hai.',
+            });
+        }
+
+        const grandTotal = Number(bookingPayload?.totalAmount || 0);
+        const paidAmount = Math.min(grandTotal, Number(paidNowAmount || 0));
+
+        if (!paidAmount || paidAmount <= 0 || grandTotal <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid advance ya full payment amount enter karein.',
+            });
+        }
+
+        if (!Array.isArray(bookingPayload?.rooms) || bookingPayload.rooms.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select at least one room.',
+            });
+        }
+
+        const selectedRooms = await RoomModel.find({
+            _id: { $in: bookingPayload.rooms },
+        });
+
+        if (selectedRooms.length !== bookingPayload.rooms.length) {
+            return res.status(404).json({
+                success: false,
+                message: 'One or more selected rooms were not found.',
+            });
+        }
+
+        const unavailableRoom = selectedRooms.find((r) => r.isavailable === false);
+        if (unavailableRoom) {
+            return res.status(400).json({
+                success: false,
+                message: `Room #${unavailableRoom.roomnumber} is no longer available.`,
+            });
+        }
+
+        const totalCapacity = selectedRooms.reduce(
+            (sum, r) => sum + (parseInt(r.capacity, 10) || 2),
+            0
+        );
+        if (Number(bookingPayload.guestsCount) > totalCapacity) {
+            return res.status(400).json({
+                success: false,
+                message: `Selected room(s) support maximum ${totalCapacity} guests, but you selected ${bookingPayload.guestsCount} guests.`,
+            });
+        }
+
+        const dueAmount = Math.max(0, grandTotal - paidAmount);
+        const qrTxnId = `QR-${Date.now().toString().slice(-6)}`;
+
+        const newBooking = await BookingModel.create({
+            ...bookingPayload,
+            userId: req.user?._id || bookingPayload?.userId || null,
+            paidAmount,
+            dueAmount,
+            paymentMethod: 'UPI / QR',
+            paymentStatus: 'Pending', // Admin screenshot verify karke Paid/Partial mark karega
+            paymentId: qrTxnId,
+            paymentHistory: [
+                {
+                    transactionId: qrTxnId,
+                    orderId: 'QR-SCAN',
+                    amount: paidAmount,
+                    method: 'UPI / QR Scan',
+                    note: 'QR Scan Payment (Screenshot Attached)',
+                    paidAt: new Date(),
+                },
+            ],
+            bookingStatus: 'Confirmed',
+        });
+
+        await RoomModel.updateMany(
+            { _id: { $in: bookingPayload.rooms } },
+            { $set: { isavailable: false } }
+        );
+
+        const populatedBooking = await BookingModel.findById(newBooking._id).populate('rooms');
+
+        return res.status(201).json({
+            success: true,
+            message: 'QR Payment Screenshot submitted & Room Booked successfully!',
+            booking: populatedBooking,
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });

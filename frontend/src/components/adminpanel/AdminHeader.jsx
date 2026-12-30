@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
-import {
-  FaBars,
-  FaTimes,
-  FaTachometerAlt,
-  FaCalendarCheck,
-  FaBed,
-} from 'react-icons/fa';
+import { FaBars, FaTimes, FaSignOutAlt } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { FaSignOutAlt } from 'react-icons/fa';
 import api from '../../api/axios';
 import { clearUser } from '../../redux/UserSlice';
 
-const AdminHeader = ({ activeTab, setActiveTab, onRefresh }) => {
+const AdminHeader = ({
+  activeTab,
+  setActiveTab,
+  bookingFilter,
+  setBookingFilter,
+  roomFilter,
+  setRoomFilter,
+  counts = {},
+  onAddRoom,
+  onRefresh,
+}) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navigate = useNavigate();
@@ -30,9 +33,94 @@ const AdminHeader = ({ activeTab, setActiveTab, onRefresh }) => {
     }
   };
 
-  const handleTabSelect = (tab) => {
-    setActiveTab(tab);
-    setSidebarOpen(false); // टैब चुनने के बाद साइडबार अपने आप बंद हो जाएगा
+  const navItems = [
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      icon: '📊',
+      active: activeTab === 'dashboard',
+      onClick: () => setActiveTab('dashboard'),
+    },
+    {
+      id: 'all-bookings',
+      label: 'All Bookings',
+      icon: '📋',
+      badge: counts.totalBookings,
+      active: activeTab === 'bookings' && bookingFilter === 'all',
+      onClick: () => {
+        setActiveTab('bookings');
+        if (setBookingFilter) setBookingFilter('all');
+      },
+    },
+    {
+      id: 'checked-in',
+      label: 'Checked-In Guests',
+      icon: '🔑',
+      badge: counts.checkedIn,
+      active: activeTab === 'bookings' && bookingFilter === 'checked-in',
+      onClick: () => {
+        setActiveTab('bookings');
+        if (setBookingFilter) setBookingFilter('checked-in');
+      },
+    },
+    {
+      id: 'pending-payments',
+      label: 'Pending Payments',
+      icon: '⏳',
+      badge: counts.pendingPayments,
+      active: activeTab === 'bookings' && bookingFilter === 'pending-payment',
+      onClick: () => {
+        setActiveTab('bookings');
+        if (setBookingFilter) setBookingFilter('pending-payment');
+      },
+    },
+    {
+      id: 'manage-rooms',
+      label: 'Manage Rooms',
+      icon: '🛏️',
+      badge: counts.totalRooms,
+      active: activeTab === 'rooms' && roomFilter === 'all',
+      onClick: () => {
+        setActiveTab('rooms');
+        if (setRoomFilter) setRoomFilter('all');
+      },
+    },
+    {
+      id: 'booked-rooms',
+      label: 'Booked Rooms',
+      icon: '🔒',
+      badge: counts.bookedRooms,
+      active: activeTab === 'rooms' && roomFilter === 'booked',
+      onClick: () => {
+        setActiveTab('rooms');
+        if (setRoomFilter) setRoomFilter('booked');
+      },
+    },
+    {
+      id: 'meals-extras',
+      label: 'Meals & Extra Stuff',
+      icon: '🍽️',
+      active: activeTab === 'meals-extras',
+      onClick: () => setActiveTab('meals-extras'),
+    },
+    {
+      id: 'notifications-messages',
+      label: 'Notifications & Queries',
+      icon: '🔔',
+      active: activeTab === 'notifications-messages',
+      onClick: () => setActiveTab('notifications-messages'),
+    },
+    {
+      id: 'home-page',
+      label: 'Home Page',
+      icon: '🛖',
+      onClick: () => navigate('/'),
+    },
+  ];
+
+  const handleItemClick = (action) => {
+    action();
+    setSidebarOpen(false);
   };
 
   return (
@@ -106,17 +194,31 @@ const AdminHeader = ({ activeTab, setActiveTab, onRefresh }) => {
       )}
 
       <aside
-        className='position-fixed top-0 start-0 h-100 bg-brand-navy text-white shadow-lg d-lg-none d-flex flex-column'
+        className='position-fixed top-0 start-0 h-100 bg-brand-navy text-white shadow-lg d-lg-none d-flex flex-column p-3'
         style={{
-          width: '250px',
+          width: '295px',
+          maxWidth: '85vw',
           zIndex: 1050,
           transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 0.25s ease-in-out',
         }}
       >
         {/* Sidebar Header */}
-        <div className='d-flex justify-content-between align-items-center p-3 border-bottom border-secondary'>
-          <span className='fw-bold fs-5'>Hotel Admin</span>
+        <div className='d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom border-secondary'>
+          <div className='d-flex align-items-center gap-2'>
+            <div
+              className='rounded-3 bg-primary d-flex align-items-center justify-content-center fw-bold text-white'
+              style={{ width: '36px', height: '36px' }}
+            >
+              H
+            </div>
+            <div>
+              <div className='fw-bold small lh-sm'>Hotel Management</div>
+              <div className='text-white-50' style={{ fontSize: '11px' }}>
+                Super Admin Panel
+              </div>
+            </div>
+          </div>
           <button
             type='button'
             className='btn btn-sm btn-outline-light border-0 p-1'
@@ -127,45 +229,55 @@ const AdminHeader = ({ activeTab, setActiveTab, onRefresh }) => {
           </button>
         </div>
 
-        {/* Sidebar Navigation Buttons */}
-        <div className='p-3 d-flex flex-column gap-2'>
-          <button
-            type='button'
-            className={`btn text-start d-flex align-items-center gap-2 py-2 px-3 ${
-              activeTab === 'dashboard'
-                ? 'btn-primary fw-semibold'
-                : 'btn-outline-light border-0'
-            }`}
-            onClick={() => handleTabSelect('dashboard')}
-          >
-            <FaTachometerAlt />
-            <span>Dashboard</span>
-          </button>
+        {/* All Sidebar Navigation Buttons */}
+        <ul className='nav nav-pills flex-column gap-1 mb-auto overflow-y-auto pe-1'>
+          {navItems.map((item) => (
+            <li className='nav-item' key={item.id}>
+              <button
+                type='button'
+                onClick={() => handleItemClick(item.onClick)}
+                className={`nav-link w-100 d-flex justify-content-between align-items-center text-start rounded-3 py-2 px-3 small fw-semibold ${
+                  item.active ? 'active bg-primary text-white' : 'text-white-50'
+                }`}
+              >
+                <span>
+                  <span className='me-2'>{item.icon}</span>
+                  {item.label}
+                </span>
+                {item.badge !== undefined && (
+                  <span className='badge rounded-pill bg-white text-dark'>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
 
+        {/* Bottom Action Buttons */}
+        <div className='pt-3 mt-2 border-top border-secondary d-grid gap-2'>
+          {onAddRoom && (
+            <button
+              type='button'
+              onClick={() => handleItemClick(onAddRoom)}
+              className='btn btn-primary btn-sm rounded-3 fw-semibold'
+            >
+              + Add New Room
+            </button>
+          )}
           <button
             type='button'
-            className={`btn text-start d-flex align-items-center gap-2 py-2 px-3 ${
-              activeTab === 'bookings'
-                ? 'btn-primary fw-semibold'
-                : 'btn-outline-light border-0'
-            }`}
-            onClick={() => handleTabSelect('bookings')}
+            onClick={() => handleItemClick(onRefresh)}
+            className='btn btn-outline-light btn-sm rounded-3 fw-semibold'
           >
-            <FaCalendarCheck />
-            <span>Bookings</span>
+            ↻ Sync Live Data
           </button>
-
           <button
             type='button'
-            className={`btn text-start d-flex align-items-center gap-2 py-2 px-3 ${
-              activeTab === 'rooms'
-                ? 'btn-primary fw-semibold'
-                : 'btn-outline-light border-0'
-            }`}
-            onClick={() => handleTabSelect('rooms')}
+            onClick={handleLogout}
+            className='btn btn-danger btn-sm rounded-3 fw-semibold'
           >
-            <FaBed />
-            <span>Rooms</span>
+            🚪 Logout
           </button>
         </div>
       </aside>

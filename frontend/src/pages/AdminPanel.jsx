@@ -6,6 +6,7 @@ import DashboardOverview from '../components/adminpanel/DashboardOverview';
 import BookingsTable from '../components/adminpanel/BookingTable';
 import RoomsManagement from '../components/adminpanel/RoomsManagement';
 import MealsExtrasManager from '../components/adminpanel/MealsExtrasManager';
+import AdminNotificationAndMessages from '../components/adminpanel/AdminNotificationAndMessages';
 
 const initialRoomForm = {
   roomnumber: '',
@@ -277,6 +278,12 @@ const AdminPanel = () => {
         <AdminHeader
           activeTab={activeTab}
           setActiveTab={setActiveTab}
+          bookingFilter={bookingFilter}
+          setBookingFilter={setBookingFilter}
+          roomFilter={roomFilter}
+          setRoomFilter={setRoomFilter}
+          counts={counts}
+          onAddRoom={openAddRoomForm}
           onRefresh={fetchDashboardData}
         />
 
@@ -355,6 +362,8 @@ const AdminPanel = () => {
               catalog={catalog}
               onRefresh={fetchDashboardData}
             />
+          ) : activeTab === 'notifications-messages' ? (
+            <AdminNotificationAndMessages />
           ) : (
             <RoomsManagement
               rooms={rooms}

@@ -10,6 +10,12 @@ import {
     addCatalogItem,
     deleteCatalogItem,
 } from '../controllers/AdminController.js';
+import { sendBroadcastNotification } from '../controllers/NotificationController.js';
+import {
+    getAllContacts,
+    markContactRead,
+    deleteContact,
+} from '../controllers/ContactController.js';
 import upload, { roomMediaUpload } from '../config/multer.js';
 
 const router = express.Router();
@@ -25,6 +31,14 @@ router.patch('/booking/:id', updateBookingStatus);
 router.get('/catalog', getCatalogItems);
 router.post('/catalog', upload.single('image'), addCatalogItem);
 router.delete('/catalog/:id', deleteCatalogItem);
+
+// Admin Broadcast FCM Notification Route
+router.post('/send-notification', sendBroadcastNotification);
+
+// Admin Contact Queries Routes
+router.get('/contacts', getAllContacts);
+router.patch('/contacts/:id/read', markContactRead);
+router.delete('/contacts/:id', deleteContact);
 
 // Payment Screenshot Upload Route
 router.post('/upload-screenshot', upload.single('screenshot'), (req, res) => {
